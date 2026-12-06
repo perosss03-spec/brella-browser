@@ -69,6 +69,7 @@ if ($LASTEXITCODE -ne 0) { throw "Could not determine upstream commit SHA." }
 
 Write-Host "Verified upstream tag: $actualTag" -ForegroundColor Green
 Write-Host "Resolved commit: $commit"
+$buildStartedAt = (Get-Date).ToUniversalTime().ToString("o")
 Write-Host "Running upstream build.py. This may take many hours and use substantial disk space." -ForegroundColor Yellow
 
 Push-Location $SourceDirectory
@@ -88,3 +89,23 @@ Write-Host ""
 Write-Host "Upstream build completed for $actualTag ($commit)." -ForegroundColor Green
 Write-Host "Build output is under: $SourceDirectory\build"
 Write-Host "This is an upstream baseline, not yet a Brella-branded release."
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$artifactDirectory = Join-Path $repoRoot "artifacts"
+New-Item -ItemType Directory -Force -Path $artifactDirectory | Out-Null
+$buildInfo = [ordered]@{
+    project = "Brella Browser"
+    buildType = "upstream-baseline"
+    upstreamRepository = $repoUrl
+    upstreamTag = $actualTag
+    upstreamCommit = $commit
+    buildStartedAtUtc = $buildStartedAt
+    buildFinishedAtUtc = (Get-Date).ToUniversalTime().ToString("o")
+    windowsVersion = [Environment]::OSVersion.VersionString
+    pythonVersion = $pythonVersion
+    packageCreated = (-not $SkipPackage)
+}
+$buildInfoPath = Join-Path $artifactDirectory "upstream-build-info.json"
+$buildInfoJson = $buildInfo | ConvertTo-Json -Depth 5
+[System.IO.File]::WriteAllText($buildInfoPath, $buildInfoJson, [System.Text.UTF8Encoding]::new($false))
+Write-Host "Build provenance saved to: $buildInfoPath"
