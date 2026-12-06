@@ -55,7 +55,7 @@ The script:
 3. verifies the checkout is exactly on the expected tag;
 4. runs upstream build.py;
 5. runs upstream package.py;
-6. leaves build output in the upstream build directory.
+6. leaves build output in the upstream build directory;\n7. writes build provenance to artifacts/upstream-build-info.json.
 
 No script in this repository deletes the upstream build directory or user profiles.
 If a build fails, read the upstream recovery instructions before removing any
