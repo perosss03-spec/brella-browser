@@ -33,7 +33,7 @@ if (-not $SkipPreflight) {
 }
 
 if ($SourceDirectory.Contains(" ")) {
-    throw "Chromium build paths should not contain spaces. Choose a short path such as D:\\Brella\\ungoogled-chromium-windows using -SourceDirectory."
+    throw "Chromium build paths should not contain spaces. Choose a short path such as D:\Brella\ungoogled-chromium-windows using -SourceDirectory."
 }
 
 Write-Host "Brella bootstrap: upstream tag $UpstreamTag" -ForegroundColor Cyan
