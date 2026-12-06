@@ -2,7 +2,8 @@
 param(
     [string]$UpstreamTag = "158.0.8127.107-1.1",
     [string]$SourceDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) "vendor\ungoogled-chromium-windows"),
-    [switch]$SkipPackage
+    [switch]$SkipPackage,
+    [switch]$SkipPreflight
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,25 +24,41 @@ if ([version]$pythonVersion -lt [version]"3.11") {
     throw "Python 3.11 or newer is required. Found $pythonVersion."
 }
 
+if (-not $SkipPreflight) {
+    $preflight = Join-Path $PSScriptRoot "Check-Environment.ps1"
+    & $preflight
+    if ($LASTEXITCODE -ne 0) {
+        throw "Environment preflight failed. Resolve the reported prerequisites before building."
+    }
+}
+
+if ($SourceDirectory -match "\\s") {
+    throw "Chromium build paths should not contain spaces. Choose a short path such as D:\\Brella\\ungoogled-chromium-windows using -SourceDirectory."
+}
+
 Write-Host "Brella bootstrap: upstream tag $UpstreamTag" -ForegroundColor Cyan
 Write-Host "Upstream source directory: $SourceDirectory"
 
 if (-not (Test-Path $SourceDirectory)) {
     $parent = Split-Path -Parent $SourceDirectory
     New-Item -ItemType Directory -Force -Path $parent | Out-Null
-    git clone --recurse-submodules $repoUrl $SourceDirectory
-    if ($LASTEXITCODE -ne 0) { throw "Could not clone upstream repository (git exit $LASTEXITCODE)." }
+    git clone --depth 1 --recurse-submodules --branch $UpstreamTag $repoUrl $SourceDirectory
+    if ($LASTEXITCODE -ne 0) { throw "Could not clone upstream tag $UpstreamTag (git exit $LASTEXITCODE)." }
 } else {
     $origin = git -C $SourceDirectory remote get-url origin
     if ($LASTEXITCODE -ne 0 -or $origin -ne $repoUrl) {
         throw "The existing source directory is not the expected upstream checkout. Move it manually or specify -SourceDirectory."
     }
+    $dirty = git -C $SourceDirectory status --porcelain
+    if ($LASTEXITCODE -ne 0) { throw "Could not inspect the existing upstream checkout." }
+    if (-not [string]::IsNullOrWhiteSpace(($dirty -join ""))) {
+        throw "The upstream checkout has local changes. Preserve or commit them, or choose another -SourceDirectory; the script will not overwrite them."
+    }
     git -C $SourceDirectory fetch --tags --force origin
     if ($LASTEXITCODE -ne 0) { throw "Could not fetch upstream tags." }
+    git -C $SourceDirectory checkout --recurse-submodules $UpstreamTag
+    if ($LASTEXITCODE -ne 0) { throw "Could not checkout upstream tag $UpstreamTag." }
 }
-
-git -C $SourceDirectory checkout --recurse-submodules $UpstreamTag
-if ($LASTEXITCODE -ne 0) { throw "Could not checkout upstream tag $UpstreamTag." }
 
 $actualTag = git -C $SourceDirectory describe --tags --exact-match 2>$null
 if ($LASTEXITCODE -ne 0 -or $actualTag -ne $UpstreamTag) {
