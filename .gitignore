@@ -1,0 +1,22 @@
+# Upstream Chromium source/build (very large; fetched by build script)
+/vendor/
+/build/
+/out/
+/artifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Visual Studio / Windows
+.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
