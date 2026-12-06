@@ -32,7 +32,7 @@ if (-not $SkipPreflight) {
     }
 }
 
-if ($SourceDirectory -match "\\s") {
+if ($SourceDirectory.Contains(" ")) {
     throw "Chromium build paths should not contain spaces. Choose a short path such as D:\\Brella\\ungoogled-chromium-windows using -SourceDirectory."
 }
 
