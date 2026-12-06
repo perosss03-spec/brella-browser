@@ -43,6 +43,17 @@ if ($python) {
 }
 Write-Check "Python 3.11+" $pythonOk $pythonDetail
 
+$moduleOk = $false
+$moduleDetail = "Install the Python modules required by the pinned upstream release"
+if ($pythonOk) {
+    try {
+        & $python.Source -c "import httplib2, clang" 2>$null
+        $moduleOk = $LASTEXITCODE -eq 0
+        if ($moduleOk) { $moduleDetail = "httplib2 and clang import successfully" }
+    } catch {}
+}
+Write-Check "Python build modules" $moduleOk $moduleDetail
+
 $sevenZip = Get-Command 7z -ErrorAction SilentlyContinue
 if (-not $sevenZip) { $sevenZip = Get-Command 7za -ErrorAction SilentlyContinue }
 Write-Check "7-Zip" ($null -ne $sevenZip) $(if ($sevenZip) { $sevenZip.Source } else { "7z/7za not found on PATH" })
