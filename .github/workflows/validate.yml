@@ -1,0 +1,48 @@
+name: Validate Brella bootstrap
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  powershell-parse:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate PowerShell syntax
+        shell: pwsh
+        run: |
+          $files = @(
+            "scripts/Check-Environment.ps1",
+            "scripts/Build-Brella.ps1"
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Join-Path $PWD $file),
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error "$file : $_" }
+              throw "PowerShell parse failed for $file"
+            }
+            Write-Host "Syntax OK: $file"
+          }
+
+      - name: Validate pinned upstream tag
+        shell: pwsh
+        run: |
+          $content = Get-Content "scripts/Build-Brella.ps1" -Raw
+          if ($content -notmatch '158\.0\.8127\.107-1\.1') {
+            throw "Pinned upstream tag is missing or changed without updating the baseline."
+          }
+          Write-Host "Pinned upstream tag is present."
